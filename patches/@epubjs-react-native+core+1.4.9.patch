@@ -1,0 +1,214 @@
+diff --git a/node_modules/@epubjs-react-native/core/lib/commonjs/View.js b/node_modules/@epubjs-react-native/core/lib/commonjs/View.js
+index 7186137..f337a6f 100644
+--- a/node_modules/@epubjs-react-native/core/lib/commonjs/View.js
++++ b/node_modules/@epubjs-react-native/core/lib/commonjs/View.js
+@@ -246,7 +246,7 @@ function View({
+       if (waitForLocationsReady) {
+         setIsRendering(false);
+       }
+-      return onLocationsReady(epubKey, parsedEvent.locations);
++      return onLocationsReady(epubKey, parsedEvent.locations, totalLocations, currentLocation, progress);
+     }
+     if (type === 'onSelected') {
+       const {
+diff --git a/node_modules/@epubjs-react-native/core/lib/commonjs/epubjs.js b/node_modules/@epubjs-react-native/core/lib/commonjs/epubjs.js
+index 89aee23..f4ebf5f 100644
+--- a/node_modules/@epubjs-react-native/core/lib/commonjs/epubjs.js
++++ b/node_modules/@epubjs-react-native/core/lib/commonjs/epubjs.js
+@@ -3438,10 +3438,76 @@ var _default = exports.default = `
+             i = this.document.createRange(),
+             n = this.content || this.document.body,
+             r = Object(s.borders)(n);
++          i.selectNodeContents(n);
++          (t = i.getBoundingClientRect()), (e = t.width);
++          if (
++            i.getClientRects &&
++            n.querySelectorAll &&
++            n.getBoundingClientRect &&
++            this.window.getComputedStyle
++          ) {
++            let a = n.getBoundingClientRect(),
++              o = 4 * (n.clientWidth || n.offsetWidth || a.width);
++            if (o > 0 && t.left < a.left - o) {
++              // Only scan extreme offsets; page-scale positioning keeps the old measurement.
++              let l = Array.prototype.slice.call(i.getClientRects()),
++                c = [],
++                u = n.querySelectorAll("*");
++              for (let d = 0; d < u.length; d += 1) {
++                let f = u[d],
++                  p = f.getBoundingClientRect();
++                if (
++                  p.right >= a.left - o ||
++                  !f.textContent ||
++                  !f.textContent.trim()
++                )
++                  continue;
++                let g = this.window.getComputedStyle(f);
++                if ("absolute" !== g.position && "fixed" !== g.position)
++                  continue;
++                let m = this.document.createRange();
++                m.selectNodeContents(f);
++                let h = Array.prototype.slice.call(m.getClientRects()),
++                  v = m.getBoundingClientRect();
++                h.length &&
++                  v.left <= t.left + 1 &&
++                  v.right < a.left - o &&
++                  c.push({ rect: v, fragments: h });
++              }
++              if (c.length) {
++                let h = (x, y) =>
++                  Math.abs(x.left - y.left) <= 1 &&
++                  Math.abs(x.right - y.right) <= 1 &&
++                  Math.abs(x.top - y.top) <= 1 &&
++                  Math.abs(x.bottom - y.bottom) <= 1;
++                let d = l.filter(
++                  (x) => !c.some((y) => y.fragments.some((z) => h(x, z))),
++                );
++                if (d.length) {
++                  let f = d[0].left,
++                    p = d[0].right;
++                  for (let x = 1; x < d.length; x += 1)
++                    (f = Math.min(f, d[x].left)),
++                      (p = Math.max(p, d[x].right));
++                  let g = c.filter((x) => x.rect.right < f - o);
++                  if (g.length) {
++                    let x = l.filter(
++                      (x) => !g.some((y) => y.fragments.some((z) => h(x, z))),
++                    );
++                    if (x.length) {
++                      let y = x[0].left,
++                        z = x[0].right;
++                      for (let a = 1; a < x.length; a += 1)
++                        (y = Math.min(y, x[a].left)),
++                          (z = Math.max(z, x[a].right));
++                      e = z - y;
++                    }
++                  }
++                }
++              }
++            }
++          }
+           return (
+-            i.selectNodeContents(n),
+-            (t = i.getBoundingClientRect()),
+-            (e = t.width),
+             r && r.width && (e += r.width),
+             Math.round(e)
+           );
+diff --git a/node_modules/@epubjs-react-native/core/lib/module/View.js b/node_modules/@epubjs-react-native/core/lib/module/View.js
+index 1b9e0d2..35750b1 100644
+--- a/node_modules/@epubjs-react-native/core/lib/module/View.js
++++ b/node_modules/@epubjs-react-native/core/lib/module/View.js
+@@ -237,7 +237,7 @@ export function View({
+       if (waitForLocationsReady) {
+         setIsRendering(false);
+       }
+-      return onLocationsReady(epubKey, parsedEvent.locations);
++      return onLocationsReady(epubKey, parsedEvent.locations, totalLocations, currentLocation, progress);
+     }
+     if (type === 'onSelected') {
+       const {
+diff --git a/node_modules/@epubjs-react-native/core/lib/module/epubjs.js b/node_modules/@epubjs-react-native/core/lib/module/epubjs.js
+index f6b746d..d5b45d8 100644
+--- a/node_modules/@epubjs-react-native/core/lib/module/epubjs.js
++++ b/node_modules/@epubjs-react-native/core/lib/module/epubjs.js
+@@ -3432,10 +3432,76 @@ export default `
+             i = this.document.createRange(),
+             n = this.content || this.document.body,
+             r = Object(s.borders)(n);
++          i.selectNodeContents(n);
++          (t = i.getBoundingClientRect()), (e = t.width);
++          if (
++            i.getClientRects &&
++            n.querySelectorAll &&
++            n.getBoundingClientRect &&
++            this.window.getComputedStyle
++          ) {
++            let a = n.getBoundingClientRect(),
++              o = 4 * (n.clientWidth || n.offsetWidth || a.width);
++            if (o > 0 && t.left < a.left - o) {
++              // Only scan extreme offsets; page-scale positioning keeps the old measurement.
++              let l = Array.prototype.slice.call(i.getClientRects()),
++                c = [],
++                u = n.querySelectorAll("*");
++              for (let d = 0; d < u.length; d += 1) {
++                let f = u[d],
++                  p = f.getBoundingClientRect();
++                if (
++                  p.right >= a.left - o ||
++                  !f.textContent ||
++                  !f.textContent.trim()
++                )
++                  continue;
++                let g = this.window.getComputedStyle(f);
++                if ("absolute" !== g.position && "fixed" !== g.position)
++                  continue;
++                let m = this.document.createRange();
++                m.selectNodeContents(f);
++                let h = Array.prototype.slice.call(m.getClientRects()),
++                  v = m.getBoundingClientRect();
++                h.length &&
++                  v.left <= t.left + 1 &&
++                  v.right < a.left - o &&
++                  c.push({ rect: v, fragments: h });
++              }
++              if (c.length) {
++                let h = (x, y) =>
++                  Math.abs(x.left - y.left) <= 1 &&
++                  Math.abs(x.right - y.right) <= 1 &&
++                  Math.abs(x.top - y.top) <= 1 &&
++                  Math.abs(x.bottom - y.bottom) <= 1;
++                let d = l.filter(
++                  (x) => !c.some((y) => y.fragments.some((z) => h(x, z))),
++                );
++                if (d.length) {
++                  let f = d[0].left,
++                    p = d[0].right;
++                  for (let x = 1; x < d.length; x += 1)
++                    (f = Math.min(f, d[x].left)),
++                      (p = Math.max(p, d[x].right));
++                  let g = c.filter((x) => x.rect.right < f - o);
++                  if (g.length) {
++                    let x = l.filter(
++                      (x) => !g.some((y) => y.fragments.some((z) => h(x, z))),
++                    );
++                    if (x.length) {
++                      let y = x[0].left,
++                        z = x[0].right;
++                      for (let a = 1; a < x.length; a += 1)
++                        (y = Math.min(y, x[a].left)),
++                          (z = Math.max(z, x[a].right));
++                      e = z - y;
++                    }
++                  }
++                }
++              }
++            }
++          }
+           return (
+-            i.selectNodeContents(n),
+-            (t = i.getBoundingClientRect()),
+-            (e = t.width),
+             r && r.width && (e += r.width),
+             Math.round(e)
+           );
+diff --git a/node_modules/@epubjs-react-native/core/lib/typescript/types.d.ts b/node_modules/@epubjs-react-native/core/lib/typescript/types.d.ts
+index 801dd93..1e18033 100644
+--- a/node_modules/@epubjs-react-native/core/lib/typescript/types.d.ts
++++ b/node_modules/@epubjs-react-native/core/lib/typescript/types.d.ts
+@@ -223,10 +223,13 @@ export interface ReaderProps {
+     onSearch?: (results: SearchResult[], totalResults: number) => void;
+     /**
+      * Called once the locations has been generated
+-     * @param {string} locations
++     * @param {ePubCfi[]} locations
++     * @param {number} totalLocations
++     * @param {Location} currentLocation
++     * @param {number} progress
+      * @returns {void} void
+      */
+-    onLocationsReady?: (epubKey: string, locations: ePubCfi[]) => void;
++    onLocationsReady?: (epubKey: string, locations: ePubCfi[], totalLocations: number, currentLocation: Location, progress: number) => void;
+     /**
+      * Called once a text selection has occurred
+      * @param {SelectedText} selectedText
