@@ -31,7 +31,11 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+
+# EAS local credentials
+credentials.json
 
 # typescript
 *.tsbuildinfo
